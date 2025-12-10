@@ -2,15 +2,14 @@ pipeline {
     agent any
 
     environment {
-        SONARQUBE = 'sonarqube-server'          // SonarQube server name (Global Tool)
-        DOCKERHUB = 'dockerhub-login'           // DockerHub credentials ID
-        DOCKER_IMAGE = "soham613/boardgame-app" // DockerHub image name
-        KUBECONFIG_CRED = 'kubeconfig'          // Kubeconfig file credential
+        SONARQUBE = 'sonarqube-server'
+        DOCKERHUB = 'dockerhub-login'
+        DOCKER_IMAGE = "soham613/boardgame-app"
+        KUBECONFIG_CRED = 'kubeconfig'
     }
 
     stages {
 
-        /* ------------------ CHECKOUT SOURCE CODE ------------------ */
         stage('Checkout Code') {
             steps {
                 git branch: 'main',
@@ -18,15 +17,13 @@ pipeline {
             }
         }
 
-        /* ------------------ SONARQUBE ANALYSIS ------------------ */
         stage('SonarQube Analysis') {
             steps {
                 script {
                     withSonarQubeEnv("${SONARQUBE}") {
                         withCredentials([string(credentialsId: 'sonarqube-token', variable: 'SONAR_TOKEN')]) {
                             sh """
-                                chmod +x mvnw
-                                ./mvnw clean verify sonar:sonar \
+                                mvn clean verify sonar:sonar \
                                 -Dsonar.projectKey=boardgame \
                                 -Dsonar.projectName=boardgame \
                                 -Dsonar.host.url=http://3.110.199.43:9000 \
@@ -38,28 +35,20 @@ pipeline {
             }
         }
 
-        /* ------------------ MAVEN BUILD ------------------ */
         stage('Maven Build') {
             steps {
-                sh """
-                    chmod +x mvnw
-                    ./mvnw clean package -DskipTests
-                """
+                sh "mvn clean package -DskipTests"
             }
         }
 
-        /* ------------------ DOCKER BUILD ------------------ */
         stage('Build Docker Image') {
             steps {
                 script {
-                    sh """
-                        docker build -t ${DOCKER_IMAGE}:latest .
-                    """
+                    sh "docker build -t ${DOCKER_IMAGE}:latest ."
                 }
             }
         }
 
-        /* ------------------ PUSH DOCKER IMAGE ------------------ */
         stage('Push to DockerHub') {
             steps {
                 script {
@@ -77,7 +66,6 @@ pipeline {
             }
         }
 
-        /* ------------------ DEPLOY TO KUBERNETES ------------------ */
         stage('Deploy to Kubernetes') {
             steps {
                 script {

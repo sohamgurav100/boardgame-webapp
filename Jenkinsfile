@@ -26,7 +26,7 @@ pipeline {
                                 mvn clean verify sonar:sonar \
                                 -Dsonar.projectKey=boardgame \
                                 -Dsonar.projectName=boardgame \
-                                -Dsonar.host.url=http://3.110.199.43:9000 \
+                                -Dsonar.host.url=http://localhost:9000 \
                                 -Dsonar.login=$SONAR_TOKEN
                             """
                         }

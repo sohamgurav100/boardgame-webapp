@@ -72,7 +72,7 @@ pipeline {
                     sh '''
                       export KUBECONFIG=$KUBECONFIG
                       kubectl set image deployment/boardgame-app \
-                      boardgame=soham613/boardgame-app:latest -n boardgame
+                      boardgame-app=soham613/boardgame-app:latest -n boardgame
                       kubectl rollout status deployment/boardgame-app -n boardgame
                     '''
                 }

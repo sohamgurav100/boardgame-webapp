@@ -3,7 +3,7 @@ pipeline {
 
     environment {
         SONARQUBE = 'sonarqube-server'
-        DOCKERHUB = 'dockerhub-login'
+        DOCKERHUB = 'dockerhub'
         DOCKER_IMAGE = "soham613/boardgame-app"
         KUBECONFIG_CRED = 'kubeconfig'
     }
@@ -21,7 +21,9 @@ pipeline {
             steps {
                 script {
                     withSonarQubeEnv("${SONARQUBE}") {
-                        withCredentials([string(credentialsId: 'sonarqube-token-authentication-new', variable: 'SONAR_TOKEN')]) {
+                        withCredentials([
+                            string(credentialsId: 'sonarqube-token', variable: 'SONAR_TOKEN')
+                        ]) {
                             sh """
                                 mvn clean verify sonar:sonar \
                                 -Dsonar.projectKey=boardgame \
@@ -43,20 +45,20 @@ pipeline {
 
         stage('Build Docker Image') {
             steps {
-                script {
-                    sh "docker build -t ${DOCKER_IMAGE}:latest ."
-                }
+                sh "docker build -t ${DOCKER_IMAGE}:latest ."
             }
         }
 
         stage('Push to DockerHub') {
             steps {
                 script {
-                    withCredentials([usernamePassword(
-                        credentialsId: "${DOCKERHUB}",
-                        usernameVariable: 'DOCKER_USER',
-                        passwordVariable: 'DOCKER_PASS'
-                    )]) {
+                    withCredentials([
+                        usernamePassword(
+                            credentialsId: "${DOCKERHUB}",
+                            usernameVariable: 'DOCKER_USER',
+                            passwordVariable: 'DOCKER_PASS'
+                        )
+                    ]) {
                         sh """
                             echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
                             docker push ${DOCKER_IMAGE}:latest
@@ -69,10 +71,13 @@ pipeline {
         stage('Deploy to Kubernetes') {
             steps {
                 script {
-                    withCredentials([file(credentialsId: "${KUBECONFIG_CRED}", variable: 'KUBECONFIG')]) {
+                    withCredentials([
+                        file(credentialsId: "${KUBECONFIG_CRED}", variable: 'KUBECONFIG')
+                    ]) {
                         sh """
                             export KUBECONFIG=$KUBECONFIG
-                            kubectl set image deployment/boardgame-deployment boardgame=${DOCKER_IMAGE}:latest -n boardgame
+                            kubectl set image deployment/boardgame-deployment \
+                            boardgame=${DOCKER_IMAGE}:latest -n boardgame
                             kubectl rollout restart deployment boardgame-deployment -n boardgame
                         """
                     }
